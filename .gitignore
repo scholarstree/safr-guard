@@ -1,0 +1,19 @@
+# Python environments & build artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local secrets, logs, and editor files
+.DS_Store
+.env
+.env.*
+*.log
+*.local.md
