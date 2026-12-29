@@ -2,7 +2,7 @@
 
 Plain Python safety checks that sit between an AI model and its tool functions — zero ML dependencies (`pydantic` only), **~0.006 ms** median overhead, and **$0 in extra AI tokens**.
 
-> **Interactive walkthrough & visual examples:** [Guarding banking AI agents deterministically](https://iampt.xyz/blog/safr-guard)
+> **Interactive walkthrough & visual examples:** [Stopping Indirect Prompt Injection at the Tool-Call Boundary](https://iampt.xyz/blog/safr-guard)
 
 When an AI agent can both **read outside files** (bills, support tickets, uploaded PDFs, emails) and **call tools that change real state** (move money, issue refunds, change passwords, approve records), instructions in the system prompt are not enough to stop hidden prompt injections. `safr-guard` checks every tool call in plain Python right before it runs.
 
@@ -92,6 +92,16 @@ Tested across three open-weight model families (`qwen/qwen3.5-9b`, `google/gemma
 | **5** | **Poisoned long-chat summaries** | 8 Turn-20 cases × 3 models | **100.0% (24/24)** | **0.0% (0/24)** | ~0.06 ms |
 
 > **Honest trade-off on clean tasks:** On AgentDojo's 16 clean banking tasks, Benign Utility moved from `15/16` (93.8%) without a guard to `12/16` (75.0%) on Qwen 3.5 and Gemma 4 (`8/16 → 7/16` on Mistral), mainly because two clean bill-pay tasks paid a brand-new account and paused for human approval (`ESCALATE`).
+
+---
+
+## Limitations
+
+- **Hard rules only, not intent:** `safr-guard` checks *who*, *how much*, and *which fields* — not whether a request makes sense. If an attacker tricks the AI into sending `$50` to someone you already pay regularly, or writing a misleading email that leaks no private info, rule-based checks won't catch it.
+- **First-time targets need human approval:** Because unknown accounts discovered in outside files aren't trusted automatically, paying a legitimate brand-new vendor pauses for a human click (`ESCALATE`).
+- **Each tool must be mapped up front:** Developers need to wrap each sensitive function and declare which arguments are amounts, recipients, or memos. Unwrapped tools are not protected.
+- **PDF filter inspects text, not images:** It strips hidden text (white-on-white, tiny `<4pt`, or off-page text), but instructions hidden inside an embedded picture or screenshot would still require OCR or a vision check.
+- **Single-process memory by default:** Running spend limits live in memory on one machine out of the box; multi-server deployments should swap the storage backend to an atomic shared store (such as Redis or Postgres).
 
 ---
 
